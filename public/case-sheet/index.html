@@ -25,7 +25,10 @@
         --yes: light-dark(#0b6b50, #6fdcb6);
         --yesbg: light-dark(#d5f2e7, #144436);
         --tint: light-dark(#f6f0f8, #29172f);
-        --bad: light-dark(#b3172e, #ff8d9a);
+        --no: light-dark(#b3172e, #ff9aa5);
+        --nobg: light-dark(#fde3e6, #4d1a26);
+        --maybe: light-dark(#6b2fa0, #d3b0ff);
+        --maybebg: light-dark(#ebddfa, #43266a);
       }
       :root[data-theme="light"] {
         color-scheme: light;
@@ -274,15 +277,16 @@
         color: var(--yes);
       }
       td .n {
-        color: var(--ink);
+        background: var(--nobg);
+        color: var(--no);
       }
       td .q {
-        color: var(--bad);
+        background: var(--maybebg);
+        color: var(--maybe);
+        font-weight: 700;
         font-size: 21px;
       }
-      td .auto.n {
-        color: var(--soft);
-      }
+
       td .auto.n svg {
         width: 13px;
         height: 13px;
