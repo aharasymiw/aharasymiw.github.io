@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Detective case sheet</title>
+    <meta
+      name="claude:search"
+      content="A tap-to-mark detective note sheet for a mansion mystery board game, made for kids. Mark who holds which suspect, weapon and room and watch the choices shrink. An optional helper logs guesses and works out what must follow. Plum header with three answer cards above a grid of players. Also called a deduction notepad, detective notes or clue sheet."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Federo&family=Figtree:wght@400;600;700&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #1c0f22);
+        --ink: light-dark(#2a1230, #f5ebf7);
+        --soft: light-dark(#6d5673, #bda6c4);
+        --line: light-dark(#e3d8e6, #402a48);
+        --plum: #3d1547;
+        --deep: light-dark(#2c0d34, #12070f);
+        --gold: #f5bd2e;
+        --yes: light-dark(#0b6b50, #6fdcb6);
+        --yesbg: light-dark(#d5f2e7, #144436);
+        --tint: light-dark(#f6f0f8, #29172f);
+        --bad: light-dark(#b3172e, #ff8d9a);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.45 Figtree,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+        padding-bottom: 96px;
+      }
+      h1,
+      h2 {
+        font-family: Federo, Figtree, sans-serif;
+        font-weight: 400;
+        line-height: 1.05;
+        margin: 0;
+      }
+      h2 {
+        font-size: 26px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        touch-action: manipulation;
+        min-height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg);
+        padding: 8px 14px;
+        font-weight: 600;
+      }
+      input,
+      select {
+        width: 100%;
+        min-height: 44px;
+        border: 1px solid var(--soft);
+        border-radius: 10px;
+        background: var(--bg);
+        padding: 8px 12px;
+        font-size: 16px;
+      }
+      :focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 2px;
+      }
+      .main {
+        background: var(--gold);
+        color: #2a1230;
+        border-color: var(--gold);
+      }
+      .wrap {
+        max-width: 760px;
+        margin: auto;
+        padding-inline: 16px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      header {
+        background: var(--plum);
+        color: #fff;
+        padding: 18px 0 22px;
+      }
+      header h1 {
+        font-size: 34px;
+        flex: 1;
+      }
+      header .row button {
+        background: transparent;
+        color: #fff;
+        border-color: #8a6394;
+      }
+      #ans {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 16px;
+      }
+      #ans div {
+        background: #552463;
+        border-radius: 10px;
+        padding: 12px 8px;
+        text-align: center;
+        min-height: 104px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+      }
+      #ans b {
+        font:
+          400 clamp(19px, 5.4vw, 26px)/1.08 Federo,
+          Figtree,
+          sans-serif;
+      }
+      #ans span {
+        font-size: 14px;
+        color: #e6d3ea;
+      }
+      #ans .got {
+        background: var(--gold);
+        color: #2a1230;
+      }
+      #ans .got span {
+        color: #4b2a10;
+      }
+      #msg {
+        margin: 14px 0 0;
+        font-weight: 600;
+      }
+      #msg.bad {
+        background: #fff;
+        color: #a01028;
+        padding: 10px 12px;
+        border-radius: 10px;
+      }
+    </style>
+    <header>
+      <div class="wrap">
+        <div class="row">
+          <h1>Case sheet</h1>
+          <button id="setup">Players & hand</button>
+        </div>
+        <div id="ans" aria-live="polite"></div>
+        <p id="msg" role="status"></p>
+      </div>
+    </header>
+
+    <style>
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--bg);
+        font-size: 14px;
+        padding: 10px 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        box-shadow: 0 1px var(--line);
+      }
+      thead th:first-child,
+      tbody th {
+        width: 38%;
+        text-align: left;
+      }
+      tbody th {
+        font-weight: 600;
+        font-size: 16px;
+        line-height: 1.15;
+        padding: 4px 6px 4px 0;
+      }
+      .cat th {
+        padding: 22px 0 8px;
+        font:
+          400 26px/1 Federo,
+          Figtree,
+          sans-serif;
+      }
+      .out th {
+        color: var(--soft);
+        font-weight: 400;
+        text-decoration: line-through;
+      }
+      .hit th {
+        color: #2a1230;
+        background: var(--gold);
+        padding-left: 8px;
+        border-radius: 8px 0 0 8px;
+      }
+      i.dot {
+        display: inline-block;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        margin-right: 7px;
+        border: 1px solid var(--soft);
+      }
+      td {
+        padding: 0;
+        border: 1px solid var(--line);
+      }
+      td button {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 44px;
+        border: 0;
+        border-radius: 0;
+        padding: 0;
+        background: transparent;
+      }
+      td button:focus-visible {
+        outline-offset: -3px;
+      }
+      td svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      td .y {
+        background: var(--yesbg);
+        color: var(--yes);
+      }
+      td .n {
+        color: var(--ink);
+      }
+      td .q {
+        color: var(--bad);
+        font-size: 21px;
+      }
+      td .auto.n {
+        color: var(--soft);
+      }
+      td .auto.n svg {
+        width: 13px;
+        height: 13px;
+        stroke-width: 3.5;
+      }
+      .hint {
+        color: var(--soft);
+        font-size: 15px;
+        margin: 14px 0 0;
+      }
+      #log {
+        list-style: none;
+        padding: 0;
+        margin: 12px 0;
+      }
+      #log li {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        border-top: 1px solid var(--line);
+        padding: 10px 0;
+      }
+      #log p {
+        margin: 0;
+        flex: 1;
+      }
+      section {
+        padding-top: 32px;
+      }
+      .help {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        background: var(--tint);
+        border-radius: 12px;
+        padding: 14px;
+        margin: 20px 0;
+      }
+      .help div {
+        flex: 1;
+      }
+      .help p {
+        margin: 2px 0 0;
+        font-size: 15px;
+        color: var(--soft);
+      }
+      #helper {
+        min-width: 64px;
+      }
+      #helper[aria-checked="true"] {
+        background: var(--gold);
+        color: #2a1230;
+      }
+      #new {
+        margin-top: 8px;
+      }
+    </style>
+    <main class="wrap">
+      <table>
+        <thead id="hd"></thead>
+        <tbody id="tb"></tbody>
+      </table>
+      <p class="hint">
+        Tap a box once for a tick (they have it), again for a cross (they don't), again for a
+        question mark (maybe).
+      </p>
+      <div class="help">
+        <div>
+          <b id="hl">Detective helper</b>
+          <p id="ht"></p>
+        </div>
+        <button id="helper" role="switch" aria-labelledby="hl"></button>
+      </div>
+      <section id="sugg">
+        <h2>Guesses</h2>
+        <ul id="log"></ul>
+      </section>
+      <p><button id="new">Start a new game</button></p>
+    </main>
+
+    <style>
+      #bar {
+        position: fixed;
+        inset: auto 0 0;
+        background: var(--bg);
+        border-top: 1px solid var(--line);
+        padding: 10px 0 14px;
+        z-index: 4;
+      }
+      #bar .main {
+        flex: 1;
+      }
+      #toast {
+        position: fixed;
+        left: 16px;
+        right: 16px;
+        bottom: 88px;
+        max-width: 560px;
+        margin: auto;
+        background: var(--plum);
+        color: #fff;
+        border-radius: 12px;
+        padding: 14px 16px;
+        z-index: 5;
+      }
+      dialog {
+        width: min(560px, 100%);
+        max-width: 100%;
+        max-height: 92dvh;
+        margin: auto auto 0;
+        border: 0;
+        border-radius: 18px 18px 0 0;
+        background: var(--bg);
+        color: var(--ink);
+        padding: 20px 16px;
+        overflow-y: auto;
+      }
+      @media (min-width: 620px) {
+        dialog {
+          margin: auto;
+          border-radius: 18px;
+        }
+      }
+      dialog::backdrop {
+        background: #1c0f22b3;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 18px 0 0;
+      }
+      legend,
+      label.t {
+        display: block;
+        font-weight: 700;
+        margin-bottom: 8px;
+        padding: 0;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chips button[aria-pressed="true"] {
+        background: var(--plum);
+        color: #fff;
+        border-color: var(--gold);
+      }
+      #pl .row {
+        margin-bottom: 8px;
+      }
+      #pl input {
+        flex: 1;
+      }
+      #pl select {
+        width: 112px;
+      }
+      .end {
+        margin-top: 22px;
+      }
+      .end .main {
+        flex: 1;
+      }
+      .sub {
+        margin: 12px 0 6px;
+        color: var(--soft);
+        font-size: 15px;
+      }
+      #cover {
+        position: fixed;
+        inset: 0;
+        z-index: 9;
+        border: 0;
+        border-radius: 0;
+        width: 100%;
+        background: var(--plum);
+        color: #fff;
+        font:
+          400 32px/1.2 Federo,
+          Figtree,
+          sans-serif;
+      }
+      #cover small {
+        display: block;
+        font:
+          16px Figtree,
+          sans-serif;
+        margin-top: 12px;
+      }
+    </style>
+    <div id="bar">
+      <div class="wrap row">
+        <button class="main" id="add">Log a guess</button><button id="undo">Undo</button
+        ><button id="hide">Cover</button>
+      </div>
+    </div>
+    <div id="toast" role="status" hidden></div>
+    <button id="cover" hidden>
+      Nothing to see here.<small>Suspicious of you to look, though. Tap to uncover.</small>
+    </button>
+
+    <dialog id="ds" aria-labelledby="dst">
+      <h2 id="dst">Players & hand</h2>
+      <fieldset>
+        <legend>Players, in turn order from you</legend>
+        <div id="pl"></div>
+        <button id="addp">Add a player</button>
+        <p class="sub" id="deal"></p>
+      </fieldset>
+      <fieldset>
+        <legend>Tap the cards in your hand</legend>
+        <div id="hand"></div>
+      </fieldset>
+      <div class="row end">
+        <button id="sx">Cancel</button><button class="main" id="sok">Save</button>
+      </div>
+    </dialog>
+
+    <dialog id="dl" aria-labelledby="dlt">
+      <h2 id="dlt">Log a guess</h2>
+      <fieldset>
+        <legend>Who made the guess?</legend>
+        <div class="chips" id="by"></div>
+      </fieldset>
+      <fieldset id="picks"></fieldset>
+      <fieldset>
+        <legend>Who showed a card?</legend>
+        <div class="chips" id="sh"></div>
+      </fieldset>
+      <fieldset id="wf">
+        <legend>Which card did you see?</legend>
+        <div class="chips" id="wh"></div>
+      </fieldset>
+      <div class="row end">
+        <button id="lx">Cancel</button><button class="main" id="lok">Save</button>
+      </div>
+    </dialog>
+
+    <dialog id="dn" aria-labelledby="dnt">
+      <h2 id="dnt">Start a new game?</h2>
+      <p>This clears every mark, every guess and your hand. Player names stay.</p>
+      <div class="row end">
+        <button id="nx">Keep playing</button><button class="main" id="nok">Clear the sheet</button>
+      </div>
+    </dialog>
+
+    <script>
+      /*SOLVER*/
+      const CATS = [
+        [
+          "Suspects",
+          "Who",
+          [
+            "Colonel Mustard",
+            "Professor Plum",
+            "Mr. Green",
+            "Mrs. Peacock",
+            "Miss Scarlet",
+            "Mrs. White",
+          ],
+        ],
+        [
+          "Weapons",
+          "With what",
+          ["Knife", "Candlestick", "Revolver", "Rope", "Lead Pipe", "Wrench"],
+        ],
+        [
+          "Rooms",
+          "Where",
+          [
+            "Hall",
+            "Lounge",
+            "Dining Room",
+            "Kitchen",
+            "Ballroom",
+            "Conservatory",
+            "Billiard Room",
+            "Library",
+            "Study",
+          ],
+        ],
+      ];
+      const ALL = CATS.flatMap((c) => c[2]);
+      function passed(S, g) {
+        // players asked before someone showed a card
+        const ids = S.players.map((p) => p.id),
+          a = ids.indexOf(g.by),
+          out = [];
+        for (let k = 1; k < ids.length; k++) {
+          const id = ids[(a + k) % ids.length];
+          if (id === g.sh) break;
+          out.push(id);
+        }
+        return out;
+      }
+      function solve(S) {
+        const ids = S.players.map((p) => p.id),
+          H = [...ids, "E"],
+          K = {},
+          N = { E: "The solution" };
+        let clash = "",
+          moved;
+        S.players.forEach((p) => (N[p.id] = p.name));
+        ALL.forEach((c) => (K[c] = {}));
+        const has = (h) => (h === "me" ? "You have" : N[h] + " has");
+        const put = (c, h, v, why, hand) => {
+          const o = K[c][h];
+          if (o) {
+            if (o.v !== v && !clash)
+              clash = `Something conflicts at ${c} for ${h === "E" ? "the solution" : N[h]}. Check your marks and the last guess.`;
+            return;
+          }
+          K[c][h] = { v, why, hand };
+          moved = 1;
+        };
+        for (const c of ALL)
+          for (const h of ids) {
+            const m = S.marks[c]?.[h];
+            if (m === "y" || m === "n") put(c, h, m, "", 1);
+          }
+        if (S.hand.length)
+          for (const c of ALL) {
+            const y = S.hand.includes(c);
+            put(
+              c,
+              "me",
+              y ? "y" : "n",
+              y ? "This is in your hand." : "This isn't in the hand you entered.",
+            );
+          }
+        if (S.helper)
+          for (const g of S.log) {
+            const t = g.cards.join(", ");
+            for (const p of passed(S, g))
+              for (const c of g.cards) put(c, p, "n", `${N[p]} couldn't show a card for ${t}.`);
+            if (g.card) put(g.card, g.sh, "y", `${N[g.sh]} showed you this card.`);
+          }
+        const base = Math.floor(18 / ids.length),
+          top = Math.ceil(18 / ids.length);
+        if (!S.helper) {
+          // simple mode: only cross off cards somebody has
+          for (const c of ALL) if (ids.some((h) => K[c][h]?.v === "y")) put(c, "E", "n", "");
+          for (const [, , cs] of CATS) {
+            const open = cs.filter((c) => K[c].E?.v !== "n");
+            if (open.length === 1) put(open[0], "E", "y", "");
+          }
+          return { K, clash };
+        }
+        do {
+          moved = 0;
+          for (const c of ALL) {
+            const y = H.find((h) => K[c][h]?.v === "y");
+            if (y)
+              for (const h of H)
+                if (h !== y)
+                  put(c, h, "n", y === "E" ? `${c} is in the solution.` : `${has(y)} ${c}.`);
+            const open = H.filter((h) => K[c][h]?.v !== "n");
+            if (open.length === 1)
+              put(
+                c,
+                open[0],
+                "y",
+                open[0] === "E"
+                  ? "Nobody has this card."
+                  : "Everyone else, and the solution, is ruled out.",
+              );
+            if (!open.length && !clash)
+              clash = `${c} has been ruled out everywhere. Check your marks.`;
+          }
+          for (const [n, , cs] of CATS) {
+            const y = cs.find((c) => K[c].E?.v === "y");
+            if (y) for (const c of cs) if (c !== y) put(c, "E", "n", `The solution is ${y}.`);
+            const open = cs.filter((c) => K[c].E?.v !== "n");
+            if (open.length === 1)
+              put(open[0], "E", "y", `Every other card in ${n.toLowerCase()} is accounted for.`);
+          }
+          for (const p of S.players) {
+            const mine = p.id === "me" && S.hand.length,
+              lo = mine ? S.hand.length : p.count || base,
+              hi = mine ? S.hand.length : p.count || top;
+            const ys = ALL.filter((c) => K[c][p.id]?.v === "y"),
+              open = ALL.filter((c) => K[c][p.id]?.v !== "n");
+            if ((ys.length > hi || open.length < lo) && !clash)
+              clash = `The number of cards for ${p.name} doesn't add up. Check their marks or hand size.`;
+            if (ys.length === hi)
+              for (const c of ALL)
+                if (!ys.includes(c))
+                  put(c, p.id, "n", `All ${hi} of the cards for ${p.name} are known.`);
+            if (open.length === lo)
+              for (const c of open)
+                put(c, p.id, "y", `These are the only ${lo} cards ${p.name} could have.`);
+          }
+          for (const g of S.log)
+            if (g.sh) {
+              const open = g.cards.filter((c) => K[c][g.sh]?.v !== "n");
+              if (open.length === 1)
+                put(
+                  open[0],
+                  g.sh,
+                  "y",
+                  `${N[g.sh]} showed a card for ${g.cards.join(", ")}, and it can't be the other two.`,
+                );
+              if (!open.length && !clash)
+                clash = `${N[g.sh]} showed a card for ${g.cards.join(", ")}, but all three are ruled out.`;
+            }
+        } while (moved && !clash);
+        return { K, clash };
+      }
+      /*END*/
+      {
+        const $ = (i) => document.getElementById(i),
+          KEY = "case-sheet-1",
+          esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt() + ";");
+        const DOT = {
+          "Colonel Mustard": "#e8b21c",
+          "Professor Plum": "#7b3f98",
+          "Mr. Green": "#2f8f4e",
+          "Mrs. Peacock": "#2561b8",
+          "Miss Scarlet": "#d3202f",
+          "Mrs. White": "#fff",
+        };
+        const YES = '<svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg>',
+          NO = '<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+        const fresh = () => ({
+          players: [
+            { id: "me", name: "You" },
+            { id: "p2", name: "P2" },
+            { id: "p3", name: "P3" },
+            { id: "p4", name: "P4" },
+          ],
+          hand: [],
+          marks: {},
+          log: [],
+        });
+        let S = fresh(),
+          past = [],
+          D,
+          G,
+          R,
+          tt;
+        const save = () => {
+          try {
+            localStorage.setItem(KEY, JSON.stringify(S));
+          } catch {}
+        };
+        const change = (f) => {
+          past.push(JSON.stringify(S));
+          if (past.length > 100) past.shift();
+          f();
+          save();
+          draw();
+        };
+        const say = (t) => {
+          $("toast").textContent = t;
+          $("toast").hidden = false;
+          clearTimeout(tt);
+          tt = setTimeout(() => ($("toast").hidden = true), 4500);
+        };
+        const nm = (id) => S.players.find((p) => p.id === id)?.name || "";
+        const chip = (v, t, on) =>
+          `<button data-v="${esc(v)}" aria-pressed="${!!on}">${esc(t)}</button>`;
+
+        function draw() {
+          const f = document.activeElement?.dataset?.k;
+          R = solve(S);
+          const { K, clash } = R;
+          let n = 0;
+          $("ans").innerHTML = CATS.map(([, q, cs]) => {
+            const y = cs.find((c) => K[c].E?.v === "y"),
+              left = cs.filter((c) => K[c].E?.v !== "n").length;
+            if (y) n++;
+            return `<div class="${y ? "got" : ""}"><span>${q}</span><b>${y || left + " left"}</b></div>`;
+          }).join("");
+          $("msg").className = clash ? "bad" : "";
+          $("msg").textContent =
+            clash ||
+            (n === 3
+              ? "You cracked the case! Shh, wait for your turn."
+              : n
+                ? `${n} of 3 solved. Keep a straight face.`
+                : S.hand.length
+                  ? "Everyone is a suspect! Tap a box when you see a card."
+                  : "Start with Players & hand to enter your cards.");
+          $("hd").innerHTML =
+            '<tr><th scope="col">Card</th>' +
+            S.players
+              .map((p) => `<th scope="col" title="${esc(p.name)}">${esc(p.name)}</th>`)
+              .join("") +
+            "</tr>";
+          $("tb").innerHTML = CATS.map(
+            ([t, , cs]) =>
+              `<tr class="cat"><th colspan="${S.players.length + 1}">${t}</th></tr>` +
+              cs
+                .map((c) => {
+                  const e = K[c].E?.v;
+                  return (
+                    `<tr class="${e === "y" ? "hit" : e === "n" ? "out" : ""}"><th scope="row">${DOT[c] ? `<i class="dot" style="background:${DOT[c]}"></i>` : ""}${c}</th>` +
+                    S.players
+                      .map((p) => {
+                        const k = K[c][p.id],
+                          v = k ? k.v : S.marks[c]?.[p.id] === "q" ? "q" : "";
+                        return `<td><button data-k="${c}|${p.id}" class="${v} ${k && !k.hand ? "auto" : ""}" aria-label="${c}, ${esc(p.name)}: ${{ y: "has it", n: "doesn't have it", q: "maybe" }[v] || "unknown"}">${{ y: YES, n: NO, q: "?" }[v] || ""}</button></td>`;
+                      })
+                      .join("") +
+                    "</tr>"
+                  );
+                })
+                .join(""),
+          ).join("");
+          $("log").innerHTML =
+            S.log
+              .map(
+                (g, i) =>
+                  `<li><p><b>${esc(nm(g.by))}:</b> ${g.cards.join(", ")}. ${g.sh ? `Shown by ${esc(nm(g.sh))}${g.card ? " (" + g.card + ")" : ""}.` : "Nobody showed a card."}</p><button data-del="${i}" aria-label="Delete guess ${i + 1}">Delete</button></li>`,
+              )
+              .reverse()
+              .join("") ||
+            "<li><p>None yet. Log everyone’s guesses, not just yours. Who couldn’t show a card is a clue too!</p></li>";
+          $("sugg").hidden = $("add").hidden = !S.helper;
+          $("undo").style.flex = $("hide").style.flex = S.helper ? "" : "1";
+          $("helper").textContent = S.helper ? "On" : "Off";
+          $("helper").setAttribute("aria-checked", !!S.helper);
+          $("ht").textContent = S.helper
+            ? "Filling in small marks for you. Tap one to see the clue behind it."
+            : "Turn it on to log guesses and get clues worked out for you.";
+          $("undo").disabled = !past.length;
+          $("undo").style.opacity = past.length ? 1 : 0.45;
+          if (f)
+            document.querySelector(`[data-k="${CSS.escape(f)}"]`)?.focus({ preventScroll: true });
+        }
+        $("tb").onclick = (e) => {
+          const b = e.target.closest("[data-k]");
+          if (!b) return;
+          const [c, p] = b.dataset.k.split("|"),
+            k = R.K[c][p];
+          if (k && !k.hand) return say(k.why);
+          const m = S.marks[c]?.[p] || "",
+            next = { "": "y", y: "n", n: "q", q: "" }[m];
+          change(() => {
+            (S.marks[c] ??= {})[p] = next;
+            if (!next) delete S.marks[c][p];
+          });
+        };
+        $("log").onclick = (e) => {
+          const i = e.target.dataset.del;
+          if (i) change(() => S.log.splice(+i, 1));
+        };
+        $("helper").onclick = () => change(() => (S.helper = !S.helper));
+        $("undo").onclick = () => {
+          if (past.length) {
+            S = JSON.parse(past.pop());
+            save();
+            draw();
+          }
+        };
+        $("hide").onclick = () => {
+          $("cover").hidden = false;
+          $("cover").focus();
+        };
+        $("cover").onclick = () => ($("cover").hidden = true);
+        $("new").onclick = () => $("dn").showModal();
+        $("nx").onclick = () => $("dn").close();
+        $("nok").onclick = () => {
+          $("dn").close();
+          change(() => {
+            S.hand = [];
+            S.marks = {};
+            S.log = [];
+          });
+          openSetup();
+        };
+
+        function openSetup() {
+          D = JSON.parse(JSON.stringify({ players: S.players, hand: S.hand }));
+          drawSetup();
+          if (!$("ds").open) $("ds").showModal();
+          $("ds").scrollTop = 0;
+        }
+        function drawSetup() {
+          const n = D.players.length,
+            a = Math.floor(18 / n),
+            b = Math.ceil(18 / n);
+          $("pl").innerHTML = D.players
+            .map(
+              (p, i) =>
+                `<div class="row"><input id="n${i}" data-i="${i}" maxlength="14" value="${esc(p.name)}" aria-label="Name of player ${i + 1}">${i ? `<select id="c${i}" data-i="${i}" aria-label="Hand size of player ${i + 1}"><option value="">${a === b ? a + " cards" : a + " or " + b}</option>${a === b ? "" : [a, b].map((x) => `<option value="${x}" ${p.count === x ? "selected" : ""}>${x} cards</option>`).join("")}</select>${n > 2 ? `<button data-rm="${i}" aria-label="Remove ${esc(p.name)}">Remove</button>` : ""}` : ""}</div>`,
+            )
+            .join("");
+          $("addp").hidden = n > 5;
+          $("hand").innerHTML = CATS.map(
+            ([t, , cs]) =>
+              `<p class="sub">${t}</p><div class="chips">${cs.map((c) => chip(c, c, D.hand.includes(c))).join("")}</div>`,
+          ).join("");
+          count();
+        }
+        function count() {
+          const n = D.players.length,
+            a = Math.floor(18 / n),
+            b = Math.ceil(18 / n);
+          $("deal").textContent =
+            `With ${n} players, everyone gets ${a === b ? a : a + " or " + b} cards. You've tapped ${D.hand.length}.`;
+          $("sok").textContent = `Save (${D.hand.length} in hand)`;
+        }
+        $("setup").onclick = openSetup;
+        $("sx").onclick = () => $("ds").close();
+        $("pl").oninput = (e) => {
+          const p = D.players[e.target.dataset.i];
+          if (!p) return;
+          if (e.target.tagName === "SELECT") p.count = +e.target.value || undefined;
+          else p.name = e.target.value;
+        };
+        $("pl").onclick = (e) => {
+          const i = e.target.dataset.rm;
+          if (i) {
+            D.players.splice(+i, 1);
+            D.players.forEach((p) => delete p.count);
+            drawSetup();
+          }
+        };
+        $("addp").onclick = () => {
+          D.players.forEach((p) => delete p.count);
+          D.players.push({ id: "p" + Date.now(), name: "P" + (D.players.length + 1) });
+          drawSetup();
+          const x = $("n" + (D.players.length - 1));
+          x.focus();
+          x.select();
+        };
+        $("hand").onclick = (e) => {
+          const b = e.target.closest("[data-v]");
+          if (!b) return;
+          const c = b.dataset.v,
+            on = D.hand.includes(c);
+          D.hand = on ? D.hand.filter((x) => x !== c) : [...D.hand, c];
+          b.setAttribute("aria-pressed", !on);
+          count();
+        };
+        $("sok").onclick = () => {
+          D.players.forEach((p, i) => (p.name = p.name.trim() || (i ? "P" + (i + 1) : "You")));
+          const ids = D.players.map((p) => p.id);
+          change(() => {
+            S.players = D.players;
+            S.hand = D.hand;
+            S.log = S.log.filter((g) => ids.includes(g.by) && (!g.sh || ids.includes(g.sh)));
+          });
+          $("ds").close();
+        };
+
+        const drawLog = () => {
+          $("by").innerHTML = S.players.map((p) => chip(p.id, p.name, G.by === p.id)).join("");
+          $("sh").innerHTML =
+            S.players
+              .filter((p) => p.id !== G.by)
+              .map((p) => chip(p.id, p.name, G.sh === p.id))
+              .join("") + chip("", "Nobody", G.sh === "");
+          $("wf").hidden = !(G.by === "me" && G.sh);
+          $("wh").innerHTML = G.cards.map((c) => chip(c, c, G.card === c)).join("");
+          const ok = G.sh !== undefined && ($("wf").hidden || G.cards.includes(G.card));
+          $("lok").disabled = !ok;
+          $("lok").style.opacity = ok ? 1 : 0.45;
+        };
+        $("add").onclick = () => {
+          const last = S.log.at(-1),
+            ids = S.players.map((p) => p.id);
+          G = {
+            by: last ? ids[(ids.indexOf(last.by) + 1) % ids.length] : "me",
+            cards: CATS.map((c) => c[2][0]),
+            sh: undefined,
+          };
+          $("picks").innerHTML =
+            "<legend>What did they guess?</legend>" +
+            CATS.map(
+              ([t, q, cs], i) =>
+                `<select id="s${i}" data-i="${i}" aria-label="${q}" style="margin-bottom:8px">${cs.map((c) => `<option>${c}</option>`).join("")}</select>`,
+            ).join("");
+          drawLog();
+          $("dl").showModal();
+          $("dl").scrollTop = 0;
+        };
+        $("picks").onchange = (e) => {
+          G.cards[e.target.dataset.i] = e.target.value;
+          drawLog();
+        };
+        $("by").onclick = (e) => {
+          const v = e.target.dataset.v;
+          if (v) {
+            G.by = v;
+            if (G.sh === v) G.sh = undefined;
+            drawLog();
+          }
+        };
+        $("sh").onclick = (e) => {
+          const v = e.target.dataset.v;
+          if (v !== undefined) {
+            G.sh = v;
+            drawLog();
+          }
+        };
+        $("wh").onclick = (e) => {
+          const v = e.target.dataset.v;
+          if (v) {
+            G.card = v;
+            drawLog();
+          }
+        };
+        $("lx").onclick = () => $("dl").close();
+        $("lok").onclick = () => {
+          if ($("wf").hidden) delete G.card;
+          $("dl").close();
+          change(() => S.log.push(G));
+        };
+
+        const boot = (d) => {
+          let first = true;
+          try {
+            const o = d?.S || JSON.parse(localStorage.getItem(KEY));
+            if (o?.players) {
+              S = o;
+              first = false;
+            }
+          } catch {}
+          if (d?.past) past = d.past;
+          draw();
+          if (first) openSetup();
+        };
+        window.claude?.hot?.snapshot(() => ({ S, past }));
+        window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+      }
+    </script>
+  </body>
+</html>
